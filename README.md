@@ -23,7 +23,7 @@ terms of the theta-type series `Theta_k(q)`. The paper contains two kinds of res
 | `certificate.py` | Algorithm 3.5; proves Theorem 1.7 for `k = 1,...,14`, and checks the condition in Remark 4.1 (column `strict`) | Sections 3 and 4, Table 1 |
 | `odd_truncations.py` | Theorem 1.8 and the negative coefficients showing minimality with respect to inclusion | Section 5, Table 2 |
 | `check_independent.py` | Independent check with Python's `Fraction`; reads the stored certificates | Section 4 |
-| `error_formula.py` | Test of the error formula (Proposition 2.4) and of Theorem 1.4 on coefficients up to `q^400`, with `A_k` computed from its definition | Section 2 |
+| `error_formula.py` | Test of the error formula (Proposition 2.3) and of Theorem 1.4 on coefficients up to `q^400`, with `A_k` computed from its definition | Section 2 |
 | `numerics.py` | Test of Theorem 1.4 for `k <= 60`, `N <= 80`, `n <= 10000`, and of the finite products for `15 <= k <= 60`, which are not covered by Theorem 1.7; also prints a table of bounds for `a(n)` that is not in the paper | Section 6 |
 | `make_explicit_polynomials.py` | Writes `explicit_polynomials.tex` | Sections 4 and 5 |
 | `explicit_polynomials.pdf` | All polynomials for `k = 2` in readable form | Sections 4 and 5 |

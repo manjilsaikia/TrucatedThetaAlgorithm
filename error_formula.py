@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Check of Theorem 1.4 and Proposition 2.4 on initial coefficients, in exact integer arithmetic.
+Check of Theorem 1.4 and Proposition 2.3 on initial coefficients, in exact integer arithmetic.
 
 The series A_k(q) are computed from their definition (1.1).  The script then compares, up to q^NMAX,
   * A_k with P * Theta_k                                                  (Theorem 1.2),
-  * P * sum_i (-1)^i q^{T_{h+i}} with sum_t binom(h+2t,t) A_{h+2t}        (Theorem 2.3),
-  * P * U_{k,r} with binom(k+r,k) sum_{m>=r} (r/m) binom(k+2m,m-r) A_{k+2m}   (Proposition 2.4),
+  * P * sum_i (-1)^i q^{T_{h+i}} with sum_t binom(h+2t,t) A_{h+2t}        (Theorem 2.2),
+  * P * U_{k,r} with binom(k+r,k) sum_{m>=r} (r/m) binom(k+2m,m-r) A_{k+2m}   (Proposition 2.3),
 and checks the sign, the vanishing range and the first nonzero coefficient in Theorem 1.4.
 This is only a test; the proofs are in the paper.
 
@@ -61,12 +61,12 @@ for k in range(TOP):
     assert A[k] == times_P(theta(k))
     assert min(A[k]) >= 0 and not any(A[k][:T(k)])
     assert k < 2 or min(A[k][T(k):]) > 0
-print(f"Theorem 1.2 and Theorem 2.5: ok for 0<=k<={TOP-1}, n<={NMAX}")
+print(f"Theorem 1.2 and Theorem 2.4: ok for 0<=k<={TOP-1}, n<={NMAX}")
 
 for h in range(TOP):
     left = times_P([(T(h + i), (-1) ** i) for i in range(TOP - h)])
     assert left == combine((comb(h + 2 * t, t), A[h + 2 * t]) for t in range((TOP - 1 - h) // 2 + 1))
-print(f"Theorem 2.3: ok for 0<=h<={TOP-1}")
+print(f"Theorem 2.2: ok for 0<=h<={TOP-1}")
 
 for k in range(KMAX + 1):
     for r in range(1, RMAX + 1):
@@ -82,5 +82,5 @@ for k in range(KMAX + 1):
         err, t = [s * (x - y) for x, y in zip(F, A[k])], T(k + N)
         assert not any(err[:t]) and all(x > 0 for x in err[t:])
         assert t > NMAX or err[t] == comb(k + N // 2, k)
-print(f"Proposition 2.4: ok for 0<=k<={KMAX}, 1<=r<={RMAX}")
+print(f"Proposition 2.3: ok for 0<=k<={KMAX}, 1<=r<={RMAX}")
 print(f"Theorem 1.4: ok for 0<=k<={KMAX}, 1<=N<={2*RMAX}")
