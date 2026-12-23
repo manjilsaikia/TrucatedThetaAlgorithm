@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """
-Numerical evidence for the conjecture (all k >= 0), in exact integer arithmetic,
-and a table illustrating the upper and lower bounds for a(n) when k = 2.
+Tests in exact integer arithmetic.
 
-Only even N = 2r needs to be tested: the odd case N = 2r-1 follows from it.
+1. Theorem 1.4 for 0 <= k <= KMAX and N <= 2*RMAX, n <= NMAX.  Only even N = 2r needs
+   to be tested: the odd case N = 2r-1 follows from it.
+2. The question in Section 6 whether Theorem 1.7 extends to k >= 15: nonnegativity of
+   U_{k,r}(q) / prod_{b in B_k}(1-q^b) for 15 <= k <= KMAX, r <= RMAX, n <= NMAX.
+The program also prints a table of the upper and lower bounds for a(n) (k = 2).
 
 Usage:   python3 numerics.py [KMAX RMAX NMAX]        (default 60 40 10000)
 """
 import sys, time
 from math import comb
 from flint import fmpz_poly
+from certificate import part_set
 
 T = lambda m: m * (m + 1) // 2
 
@@ -54,5 +58,19 @@ if __name__ == "__main__":
             c = (PP * U).coeffs()[:NMAX + 1]
             assert all(x >= 0 for x in c), ("counterexample", k, 2 * r, next(n for n, x in enumerate(c) if x < 0))
             tested += 1
-    print(f"Conjecture: no counterexample for 0<=k<={KMAX}, 1<=N<={2*RMAX}, n<={NMAX} "
+    print(f"Theorem 1.4: confirmed for 0<=k<={KMAX}, 1<=N<={2*RMAX}, n<={NMAX} "
+          f"({tested} series, {time.time()-t0:.0f} s)")
+    t0, tested = time.time(), 0
+    for k in range(15, KMAX + 1):
+        p = [1] + [0] * NMAX
+        for b in part_set(k):
+            for i in range(b, NMAX + 1):
+                p[i] += p[i - b]
+        p = fmpz_poly(p)
+        for r in range(1, RMAX + 1):
+            U = poly(((e, (-1) ** r * c) for e, c in theta_terms(k, 2 * r, NMAX)), NMAX)
+            c = (p * U).coeffs()[:NMAX + 1]
+            assert all(x >= 0 for x in c), ("negative coefficient", k, r)
+            tested += 1
+    print(f"Finite products B_k: all coefficients nonnegative for 15<=k<={KMAX}, 1<=r<={RMAX}, n<={NMAX} "
           f"({tested} series, {time.time()-t0:.0f} s)")

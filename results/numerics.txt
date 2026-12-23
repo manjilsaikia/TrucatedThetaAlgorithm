@@ -5,4 +5,5 @@ Table: [q^n]F_{2,N} for N=1..8, and a(n) = a_2(n)
   n= 60: [55159, 18031, -46712, -14702, 11506, 2920, -580, -30]   a(n)=30
   n= 80: [627509, 183195, -649878, -194703, 233793, 63429, -28901, -5591]   a(n)=43
   n=100: [5451843, 1455399, -6413652, -1820394, 2902632, 791586, -549724, -125614]   a(n)=38
-Conjecture: no counterexample for 0<=k<=60, 1<=N<=80, n<=10000 (2440 series, 44 s)
+Theorem 1.4: confirmed for 0<=k<=60, 1<=N<=80, n<=10000 (2440 series, 42 s)
+Finite products B_k: all coefficients nonnegative for 15<=k<=60, 1<=r<=40, n<=10000 (1840 series, 22 s)

@@ -13,7 +13,8 @@ and let B_k consist of the first k+3 elements of 1,3,4,5,7,11,13,17,19,...
     U_{k,r}(q) / prod_{b in B_k} (1-q^b)   has nonnegative coefficients
     for EVERY r >= 1,
 
-for each k in a given range.  All arithmetic is exact (python-flint rationals).
+for each k in a given range.  The column "strict" refers to Remark 4.1: if it is
+True, the coefficient of q^n is even positive for every n >= x_r.  All arithmetic is exact (python-flint rationals).
 The notation follows Sections 3 and 4 of the paper.
 
 Usage:   python3 certificate.py [--kmax 14] [--json 4]
@@ -186,6 +187,12 @@ class Certificate:
                 count, monomials = count + 1, monomials + len(shifted.coeffs())
         return good, count, monomials, betas
 
+    def strict(self, betas):
+        """Remark 4.1: do all polynomials checked in step (4) have a positive constant term?"""
+        subs = [(b, S + 2) for bs in betas.values() for b in bs]
+        subs += [(b, ZERO) for name in ("II", "IV") for b in betas[name]]
+        return all(b.compose(R + 1, s, V).to_dict().get((0, 0, 0), 0) > 0 for b, s in subs)
+
 
 def to_json(cert, betas):
     out = {"k": cert.k, "parts": cert.B, "odd_truncation": cert.odd,
@@ -210,13 +217,13 @@ if __name__ == "__main__":
     a = ap.parse_args()
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "certificates")
     os.makedirs(here, exist_ok=True)
-    print(f"{'k':>3} {'max part':>8} {'E_k':>9} {'betas':>6} {'monomials':>10} {'certified':>10} {'seconds':>8}")
+    print(f"{'k':>3} {'max part':>8} {'E_k':>9} {'betas':>6} {'monomials':>10} {'certified':>10} {'strict':>7} {'seconds':>8}")
     for k in range(1, a.kmax + 1):
         t = time.time()
         c = Certificate(k, part_set(k))
         good, nb, nm, betas = c.run()
         E = int(c.E.p) / int(c.E.q)
-        print(f"{k:>3} {max(c.B):>8} {E:>9.4f} {nb:>6} {nm:>10} {str(good):>10} {time.time()-t:>8.2f}", flush=True)
+        print(f"{k:>3} {max(c.B):>8} {E:>9.4f} {nb:>6} {nm:>10} {str(good):>10} {str(good and c.strict(betas)):>7} {time.time()-t:>8.2f}", flush=True)
         if k <= a.json:
             with open(os.path.join(here, f"certificate_k{k}.json"), "w") as fh:
                 json.dump(to_json(c, betas), fh)
