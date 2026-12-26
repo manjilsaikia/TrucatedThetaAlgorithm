@@ -1,5 +1,8 @@
 certificate_k1.json: k=1, parts=[1, 3, 4, 5]: 1320 values of n checked, all assertions hold
 certificate_k2.json: k=2, parts=[1, 3, 4, 5, 7]: 1400 values of n checked, all assertions hold
-certificate_k2_odd_truncations.json: k=2, parts=[1, 3, 5]: 1400 values of n checked, all assertions hold
 certificate_k3.json: k=3, parts=[1, 3, 4, 5, 7, 11]: 1480 values of n checked, all assertions hold
 certificate_k4.json: k=4, parts=[1, 3, 4, 5, 7, 11, 13]: 1560 values of n checked, all assertions hold
+certificate_k15.json: k=15, parts=[1, 3, 4, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59]: 2440 values of n checked, all assertions hold
+certificate_k2_odd_truncations.json: k=2, parts=[1, 3, 5]: 1400 values of n checked, all assertions hold
+direct check k=39, case II, r=1, s=0: 44 coefficients, minimum 4024540
+certificate_summary.json: k=1..40 certified; 44 directly checked coefficients recomputed, all >= 0

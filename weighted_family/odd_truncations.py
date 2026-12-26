@@ -41,13 +41,14 @@ def witness(k, B, odd, rmax=6, N=600):
 
 if __name__ == "__main__":
     c = Certificate(2, [1, 3, 5], odd=True)
-    good, nb, nm, betas = c.run()
-    print(f"k=2, odd N, parts {{1,3,5}}: certified={good}, betas={nb}, monomials={nm}, "
+    res = c.run()
+    good = res["good"]
+    print(f"k=2, odd N, parts {{1,3,5}}: certified={good}, polynomials={res['count']}, monomials={res['monomials']}, "
           f"eps in [{c.emin}, {c.emax}]")
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "certificates")
     os.makedirs(here, exist_ok=True)
     with open(os.path.join(here, "certificate_k2_odd_truncations.json"), "w") as fh:
-        json.dump(to_json(c, betas), fh)
+        json.dump(to_json(c, res), fh)
     print("\nNegative coefficients for maximal proper subsets")
     for k, B, odd in ((1, part_set(1), False), (2, part_set(2), False), (3, part_set(3), False), (2, [1, 3, 5], True)):
         for sub in combinations(B, len(B) - 1):

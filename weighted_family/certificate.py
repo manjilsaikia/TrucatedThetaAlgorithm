@@ -13,13 +13,23 @@ and let B_k consist of the first k+3 elements of 1,3,4,5,7,11,13,17,19,...
     U_{k,r}(q) / prod_{b in B_k} (1-q^b)   has nonnegative coefficients
     for EVERY r >= 1,
 
-for each k in a given range.  The column "strict" refers to Remark 4.1: if it is
-True, the coefficient of q^n is even positive for every n >= x_r.  All arithmetic is exact (python-flint rationals).
-The notation follows Sections 3 and 4 of the paper.
+for each k in a given range (Theorem 1.7(a): 1 <= k <= 40).  It runs Algorithm 3.5 with r_0 = 1.
+In step (4) each case X in {I,II,III,IV} gets the least even shift s_X >= 2 for which the two-variable
+polynomials beta_i(1+rho, s_X+tau) have nonnegative coefficients; the finitely many smaller values of s are
+checked as polynomials in r alone, from the least threshold r_{X,s} on, and the coefficients with smaller r
+are computed directly.  For k <= 14 the basic form (s_X = 2, r_{X,s} = 1) suffices.
 
-Usage:   python3 certificate.py [--kmax 14] [--json 4]
+The column "s_X" lists s_I,s_II,s_III,s_IV; "polys" is the number of polynomials checked in step (4);
+"direct" is the number of coefficients computed in step (4)(iii).  The column "strict" refers to
+Remark 4.1: if it is True, the coefficient of q^n is even positive for every n >= x_r.  All arithmetic is
+exact (python-flint rationals).  The notation follows Sections 3 and 4 of the paper.
+
+Output: the table on stdout, results/certificate_summary.json (shifts, thresholds and direct checks for
+every k), and explicit certificates results/certificates/certificate_k*.json for the values of k in --json.
+
+Usage:   python3 certificate.py [--kmin 1] [--kmax 40] [--json 1,2,3,4,15]
 """
-import argparse, json, os, time
+import argparse, json, os, sys, time
 from math import comb, gcd, lcm
 from flint import fmpq, fmpq_poly, fmpq_mpoly_ctx, Ordering
 
@@ -174,56 +184,140 @@ class Certificate:
             "IV":  (self.Lam(Mo + 1, y(Mo) + V, 1), k + 2 * Mo + 1),
         }
 
-    def run(self):
-        """Return (certified?, number of betas, number of monomials, betas)."""
-        good, count, monomials, betas = True, 0, 0, {}
+    def interval(self, name, r, s):
+        """The integers n covered by case `name` of Proposition 3.4 for the given r and s."""
+        k = self.k
+        M = r + s if name in ("I", "III") else r + 1 + s
+        x, y, x1 = (k + 2 * M) * (k + 2 * M + 1) // 2, (k + 2 * M + 1) * (k + 2 * M + 2) // 2, (k + 2 * M + 2) * (k + 2 * M + 3) // 2
+        return (x, y) if name in ("I", "II") else (y, x1)
+
+    def coefficients(self, r, N):
+        """c_r(n) for 0 <= n <= N, computed from the power series (for the direct checks)."""
+        k, T = self.k, (lambda m: m * (m + 1) // 2)
+        a, j = [0] * (N + 1), r
+        while T(k + 2 * j) <= N:
+            w = (-1) ** (j - r) * comb(k + j, k)
+            a[T(k + 2 * j)] += w
+            if T(k + 2 * j + 1) <= N:
+                a[T(k + 2 * j + 1)] -= w
+            j += 1
+        if self.odd and T(k + 2 * r - 1) <= N:
+            a[T(k + 2 * r - 1)] += comb(k + r - 1, k)
+        for b in self.B:
+            for i in range(b, N + 1):
+                a[i] += a[i - b]
+        return a
+
+    def run(self, smax=12, rmax=200):
+        """Step (4) of Algorithm 3.5, with the shifts s_X and thresholds r_{X,s} chosen as small as possible.
+
+        For each case X: the least even s_X >= 2 such that all coefficients of beta_i(1+rho, s_X+tau) are
+        nonnegative (step (4)(i)); for each even s with s_min <= s < s_X the least r_{X,s} >= 1 such that all
+        coefficients of beta_i(r_{X,s}+rho, s) are nonnegative (step (4)(ii)); and the direct verification of
+        c_r(n) >= 0 for 1 <= r < r_{X,s} and n in the corresponding interval (step (4)(iii)).
+        With s_X = 2 and r_{X,s} = 1 throughout this is the basic form of the algorithm.
+        """
+        res = {"good": True, "strict": True, "count": 0, "monomials": 0, "direct": 0, "cases": {}}
         for name, (p, L) in self.cases().items():
-            betas[name] = bernstein(p, L, self.d)
-            for b in betas[name]:
-                shifted = b.compose(R + 1, S + 2, V)          # r = 1+rho, s = 2+tau
-                good &= nonnegative(shifted)
-                if name in ("II", "IV"):                      # row s = 0
-                    good &= nonnegative(b.compose(R + 1, ZERO, V))
-                count, monomials = count + 1, monomials + len(shifted.coeffs())
-        return good, count, monomials, betas
+            betas = bernstein(p, L, self.d)
+            smin = 0 if name in ("II", "IV") or (name == "III" and 1 not in self.B) else 2
+            s0, rows = None, None
+            for s in range(2, smax + 1, 2):
+                rows = [b.compose(R + 1, S + s, V) for b in betas]
+                if all(nonnegative(x) for x in rows):
+                    s0 = s
+                    break
+            if s0 is None:
+                res["good"] = False
+                res["cases"][name] = None
+                continue
+            fixed, direct = {}, []
+            for s in range(smin, s0, 2):
+                for r1 in range(1, rmax):
+                    frows = [b.compose(R + r1, ctx.constant(s), V) for b in betas]
+                    if all(nonnegative(x) for x in frows):
+                        fixed[s] = (r1, frows)
+                        direct += [(r, s) for r in range(1, r1)]
+                        break
+                else:
+                    res["good"] = False
+            for r, s in direct:                                   # step (4)(iii)
+                lo, hi = self.interval(name, r, s)
+                c = self.coefficients(r, hi - 1)[lo:hi]
+                res["good"] &= min(c) >= 0
+                res["strict"] &= min(c) > 0
+                res["direct"] += len(c)
+            allrows = rows + [x for _, fr in fixed.values() for x in fr]
+            res["strict"] &= all(x.to_dict().get((0, 0, 0), 0) > 0 for x in allrows)
+            res["count"] += len(allrows)
+            res["monomials"] += sum(len(x.coeffs()) for x in allrows)
+            res["cases"][name] = {"betas": betas, "s0": s0, "rows": rows, "fixed": fixed, "direct": direct}
+        res["strict"] &= res["good"]
+        return res
 
-    def strict(self, betas):
-        """Remark 4.1: do all polynomials checked in step (4) have a positive constant term?"""
-        subs = [(b, S + 2) for bs in betas.values() for b in bs]
-        subs += [(b, ZERO) for name in ("II", "IV") for b in betas[name]]
-        return all(b.compose(R + 1, s, V).to_dict().get((0, 0, 0), 0) > 0 for b, s in subs)
+
+def _rows(polys, two_vars):
+    out = []
+    for b in polys:
+        d = b.to_dict()
+        den = lcm(*[int(c.q) for c in d.values()]) if d else 1
+        out.append({"den": str(den),
+                    "terms": [([int(a), int(e)] if two_vars else [int(a)]) + [str(int(c * den))] for (a, e, _), c in d.items()]})
+    return out
 
 
-def to_json(cert, betas):
+def to_json(cert, res):
     out = {"k": cert.k, "parts": cert.B, "odd_truncation": cert.odd,
            "Q_B (constant term first)": [str(c) for c in cert.Q],
            "eps_min": str(cert.emin), "eps_max": str(cert.emax),
-           "format": "beta_i(1+rho, 2+tau) = (1/den) * sum coeff * rho^a * tau^b, listed as [a,b,coeff]",
+           "format": "For each case: 'rows' gives beta_i(1+rho, s0+tau) = (1/den) * sum c * rho^a * tau^b as [a,b,c]; "
+                     "'fixed_s'[s] gives beta_i(r_from+rho, s) = (1/den) * sum c * rho^a as [a,c]; "
+                     "'direct' lists the pairs (r,s) whose coefficients were computed directly.",
            "cases": {}}
-    for name, bs in betas.items():
-        rows = []
-        for b in bs:
-            d = b.compose(R + 1, S + 2, V).to_dict()
-            den = lcm(*[int(c.q) for c in d.values()])
-            rows.append({"den": str(den), "terms": [[int(a), int(e), str(int(c * den))] for (a, e, _), c in d.items()]})
-        out["cases"][name] = rows
+    for name, c in res["cases"].items():
+        out["cases"][name] = {"s0": c["s0"], "rows": _rows(c["rows"], True),
+                              "fixed_s": {str(s): {"r_from": r1, "rows": _rows(fr, False)} for s, (r1, fr) in c["fixed"].items()},
+                              "direct": [list(t) for t in c["direct"]]}
     return out
+
+
+def summary(cert, res):
+    return {"k": cert.k, "parts": cert.B, "E": str(cert.E), "certified": bool(res["good"]), "strict": bool(res["strict"]),
+            "cases": {name: (None if c is None else {"s0": c["s0"], "r_from": {str(s): r1 for s, (r1, _) in c["fixed"].items()},
+                                                     "direct": [list(t) for t in c["direct"]]})
+                      for name, c in res["cases"].items()}}
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kmax", type=int, default=14)
-    ap.add_argument("--json", type=int, default=4, help="write explicit certificates for k <= this value")
+    ap.add_argument("--kmin", type=int, default=1)
+    ap.add_argument("--kmax", type=int, default=40)
+    ap.add_argument("--json", type=str, default="1,2,3,4,15", help="comma-separated values of k for which explicit certificates are written")
     a = ap.parse_args()
-    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "certificates")
+    js = {int(x) for x in a.json.split(",") if x}
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+    here = os.path.join(base, "certificates")
     os.makedirs(here, exist_ok=True)
-    print(f"{'k':>3} {'max part':>8} {'E_k':>9} {'betas':>6} {'monomials':>10} {'certified':>10} {'strict':>7} {'seconds':>8}")
-    for k in range(1, a.kmax + 1):
+    summ_path = os.path.join(base, "certificate_summary.json")
+    summ = {}
+    if os.path.exists(summ_path):
+        with open(summ_path) as fh:
+            summ = json.load(fh)
+    print(f"{'k':>3} {'max part':>8} {'E_k':>9} {'s_X':>8} {'polys':>6} {'monomials':>10} {'direct':>6} {'certified':>10} {'strict':>7} {'seconds':>8}")
+    ok = True
+    for k in range(a.kmin, a.kmax + 1):
         t = time.time()
         c = Certificate(k, part_set(k))
-        good, nb, nm, betas = c.run()
+        res = c.run()
         E = int(c.E.p) / int(c.E.q)
-        print(f"{k:>3} {max(c.B):>8} {E:>9.4f} {nb:>6} {nm:>10} {str(good):>10} {str(good and c.strict(betas)):>7} {time.time()-t:>8.2f}", flush=True)
-        if k <= a.json:
+        sx = ",".join(str(res["cases"][n]["s0"]) if res["cases"][n] else "-" for n in ("I", "II", "III", "IV"))
+        print(f"{k:>3} {max(c.B):>8} {E:>9.4f} {sx:>8} {res['count']:>6} {res['monomials']:>10} {res['direct']:>6} "
+              f"{str(res['good']):>10} {str(res['strict']):>7} {time.time()-t:>8.2f}", flush=True)
+        ok &= res["good"]
+        summ[str(k)] = summary(c, res)
+        if k in js and res["good"]:
             with open(os.path.join(here, f"certificate_k{k}.json"), "w") as fh:
-                json.dump(to_json(c, betas), fh)
+                json.dump(to_json(c, res), fh)
+    with open(summ_path, "w") as fh:
+        json.dump(dict(sorted(summ.items(), key=lambda kv: int(kv[0]))), fh, indent=1)
+    sys.exit(0 if ok else 1)

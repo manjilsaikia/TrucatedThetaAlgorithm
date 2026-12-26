@@ -4,8 +4,8 @@ Tests in exact integer arithmetic.
 
 1. Theorem 1.4 for 0 <= k <= KMAX and N <= 2*RMAX, n <= NMAX.  Only even N = 2r needs
    to be tested: the odd case N = 2r-1 follows from it.
-2. The question in Section 6 whether Theorem 1.7 extends to k >= 15: nonnegativity of
-   U_{k,r}(q) / prod_{b in B_k}(1-q^b) for 15 <= k <= KMAX, r <= RMAX, n <= NMAX.
+2. Nonnegativity of U_{k,r}(q) / prod_{b in B_k}(1-q^b) for 15 <= k <= KMAX, r <= RMAX, n <= NMAX
+   (Section 9).  Theorem 1.7(a) covers k <= 40; for 41 <= k <= KMAX this is a numerical test only.
 The program also prints a table of the upper and lower bounds for a(n) (k = 2).
 
 Usage:   python3 numerics.py [KMAX RMAX NMAX]        (default 60 40 10000)

@@ -12,9 +12,12 @@ each are in their own folder.
   1. For every `k >= 0` and `N >= 1`, the series `(-1)^floor((N-1)/2) * ( F_{k,N}(q) - A_k(q) )` has nonnegative coefficients
      (Theorem 1.4). This has a short proof, which combines two results of Merca and does not need a computer. The case `k = 2`
      contains a conjecture of Merca.
-  2. For `1 <= k <= 14`, the infinite product `P(q)` in this statement can be replaced by a finite product with `k+3` factors
-     (Theorem 1.7), and for `k = 2` and odd `N` by one with three factors (Theorem 1.8). These results are proved by the programs in
+  2. For `1 <= k <= 40`, the infinite product `P(q)` in this statement can be replaced by a finite product with `k+3` factors
+     (Theorem 1.7(a)), and for `k = 2` and odd `N` by one with three factors (Theorem 1.8). These results are proved by the programs in
      this folder. They do not follow from the first result.
+  3. For every `k >= 1` the number `k+3` cannot be lowered: with at most `k+2` factors `1 - q^b`, `b` pairwise coprime, every
+     truncation has negative coefficients, and with `k+3` factors the untruncated series has (Theorem 1.7(b)). The proof is an
+     asymptotic argument (Lemma 5.2); `lower_bounds.py` checks its ingredients and finds the predicted negative coefficients.
 * **`triple_quintuple/`** — tails of the Jacobi triple product (`J`, called `U` in the programs) and of the quintuple product (`V`,
   `V'`). For each coprime pair `1 <= S < R/2` with `R <= 30`, these tails, divided by only **four** factors `1 - q^b` with
   `b = ±S (mod R)`, have nonnegative coefficients; one further factor is needed for finitely many truncations (Theorem 1.11). The parts
@@ -32,33 +35,44 @@ All computations use exact integers and rational numbers. All programs exit with
 
 | File | Purpose | Paper |
 |---|---|---|
-| `certificate.py` | Algorithm 3.5; proves Theorem 1.7 for `k = 1,...,14`, and checks the condition in Remark 4.1 (column `strict`) | Sections 3 and 4, Table 1 |
+| `certificate.py` | Algorithm 3.5; proves Theorem 1.7(a) for `k = 1,...,40`, and checks the condition in Remark 4.1 (column `strict`) | Sections 3 and 4, Table 1 |
 | `odd_truncations.py` | Theorem 1.8 and the negative coefficients showing minimality with respect to inclusion | Section 5, Table 2 |
-| `check_independent.py` | Independent check with Python's `Fraction`; reads the stored certificates | Section 4 |
+| `lower_bounds.py` | Theorem 1.7(b): checks Lemma 5.2 as a polynomial identity for several `(k, B)`, the identity (5.4), the polynomials `Phi_d`, the inequality in Remark 5.3(2) for `k <= 40`, and finds the negative coefficients of Remark 5.3(1) | Section 5 |
+| `check_independent.py` | Independent check with Python's `Fraction`; reads the stored certificates and recomputes the coefficients that `certificate.py` checks directly | Section 4 |
 | `error_formula.py` | Test of the error formula (Proposition 2.3) and of Theorem 1.4 on coefficients up to `q^400`, with `A_k` computed from its definition | Section 2 |
-| `numerics.py` | Test of Theorem 1.4 for `k <= 60`, `N <= 80`, `n <= 10000`, and of the finite products for `15 <= k <= 60`, which are not covered by Theorem 1.7; also prints a table of bounds for `a(n)` that is not in the paper | Section 9 |
+| `numerics.py` | Test of Theorem 1.4 for `k <= 60`, `N <= 80`, `n <= 10000`, and of the finite products for `15 <= k <= 60` (Theorem 1.7(a) covers `k <= 40`); also prints a table of bounds for `a(n)` that is not in the paper | Section 9 |
 | `make_explicit_polynomials.py` | Writes `explicit_polynomials.tex` | Sections 4 and 5 |
 | `explicit_polynomials.pdf` | All polynomials for `k = 2` in readable form | Sections 4 and 5 |
 | `results/*.txt` | Output of the programs | |
-| `results/certificates/*.json` | Certificates for `k <= 4` and for Theorem 1.8 | |
+| `results/certificate_summary.json` | For every `k <= 40`: the shifts `s_X`, the thresholds `r_{X,s}` and the directly checked pairs `(r, s)` of step (4) | Table 1 |
+| `results/certificates/*.json` | Explicit certificates for `k <= 4`, for `k = 15` (the first `k` that needs a larger shift) and for Theorem 1.8 | |
 
     cd weighted_family
-    python3 certificate.py            # a few seconds
+    python3 certificate.py            # about 25 minutes (k <= 14: a few seconds; use --kmax 14)
     python3 odd_truncations.py        # about a second
-    python3 check_independent.py      # a few seconds; run the two programs above first
+    python3 lower_bounds.py           # about fifteen seconds
+    python3 check_independent.py      # a few seconds; run certificate.py and odd_truncations.py first
     python3 error_formula.py          # a few seconds
     python3 numerics.py               # about two minutes
 
-There is no floating-point arithmetic except in the printed decimal values of `E_k` and the running times.
-`python3 certificate.py --kmax 15` shows that `k = 15` is not certified with the default part set. This means only that the
-sufficient conditions fail, not that the inequality is false. `--json K` writes explicit certificates for all `k <= K`.
+There is no floating-point arithmetic except in the printed decimal values of `E_k` and the running times, and in the
+reported margin of the last check of `lower_bounds.py` (whose inequality is proved with exact rationals).
 
-Each JSON file contains the part set, the polynomial `Q_B`, the bounds of the periodic part, and, for each of the cases I–IV of
-Proposition 3.4, the Bernstein coefficients `beta_0,...,beta_d`. An entry `{"den": D, "terms": [[a,b,c],...]}` means
+`certificate.py` runs Algorithm 3.5 with `r_0 = 1`. In step (4) each case `X` of Proposition 3.4 gets the least even shift
+`s_X >= 2` for which all polynomials `beta_i(1+rho, s_X+tau)` have nonnegative coefficients; for the finitely many smaller values of
+`s` it checks the polynomials `beta_i(r+rho, s)` in `rho` alone, from the least threshold `r = r_{X,s}` on, and it computes the
+coefficients for smaller `r` directly. For `k <= 14` the basic form (`s_X = 2`, `r_{X,s} = 1`) suffices; for `15 <= k <= 40` some
+shifts are 4 or 6, and for `k = 39` one block of 44 coefficients is computed directly. The column `s_X` of the output lists
+`s_I, s_II, s_III, s_IV`, `polys` counts the polynomials of step (4), and `direct` counts the directly computed coefficients.
+`--kmin` and `--kmax` select the range of `k`, and `--json 1,2,3,4,15` the values of `k` for which explicit certificates are written.
 
-    beta_i(1+rho, 2+tau) = (1/D) * sum c * rho^a * tau^b.
+Each JSON certificate contains the part set, the polynomial `Q_B`, the bounds of the periodic part, and, for each of the cases
+I–IV, the shift `s0` and the Bernstein coefficients. An entry `{"den": D, "terms": [[a,b,c],...]}` in `rows` means
 
-For cases II and IV the condition for `s = 0` is checked by the program and is obtained from the same polynomial at `tau = -2`.
+    beta_i(1+rho, s0+tau) = (1/D) * sum c * rho^a * tau^b,
+
+and an entry `{"den": D, "terms": [[a,c],...]}` in `fixed_s[s]["rows"]` means `beta_i(r_from+rho, s) = (1/D) * sum c * rho^a`, where
+`r_from` is the threshold. `direct` lists the pairs `(r, s)` whose coefficients were computed directly.
 
 ## `triple_quintuple/`
 
