@@ -1,0 +1,48 @@
+1. V_{17,1,0}: sets of at most four parts congruent to +-1 mod 17
+     prefix {}: coefficient -1 at q^20; next part <= 5: [1]
+     prefix {1}: coefficient -1 at q^31; next part <= 16: [16]
+     prefix {1, 16}: coefficient -1 at q^36; next part <= 21: [18]
+     prefix {1, 16, 18}: coefficient -1 at q^68; next part <= 53: [33, 35, 50, 52]
+     prefix {1, 16, 18, 33}: coefficient -1 at q^191; next part <= 176: -
+     prefix {1, 16, 18, 35}: coefficient -1 at q^183; next part <= 168: -
+     prefix {1, 16, 18, 50}: coefficient -1 at q^175; next part <= 160: -
+     prefix {1, 16, 18, 52}: coefficient -1 at q^165; next part <= 150: -
+  ok    no set of at most four admissible parts gives nonnegative coefficients up to q^191 (8 prefixes examined)
+  ok    the five parts [1, 16, 18, 33, 35] give nonnegative coefficients up to q^20000
+2. J_{14,1,1}: sets of at most four parts congruent to +-1 mod 14
+     prefix {}: coefficient -1 at q^16; next part <= 3: [1]
+     prefix {1}: coefficient -1 at q^40; next part <= 27: [13, 15, 27]
+     prefix {1, 13}: coefficient -1 at q^42; next part <= 29: [15, 27, 29]
+     prefix {1, 13, 15}: coefficient -1 at q^55; next part <= 42: [27, 29, 41]
+     prefix {1, 13, 15, 27}: coefficient -1 at q^70; next part <= 57: -
+     prefix {1, 13, 15, 29}: coefficient -1 at q^70; next part <= 57: -
+     prefix {1, 13, 15, 41}: coefficient -1 at q^57; next part <= 44: -
+     prefix {1, 13, 27}: coefficient -1 at q^43; next part <= 30: [29]
+     prefix {1, 13, 27, 29}: coefficient -1 at q^70; next part <= 57: -
+     prefix {1, 13, 29}: coefficient -1 at q^69; next part <= 56: [41, 43, 55]
+     prefix {1, 13, 29, 41}: coefficient -1 at q^70; next part <= 57: -
+     prefix {1, 13, 29, 43}: coefficient -1 at q^222; next part <= 209: -
+     prefix {1, 13, 29, 55}: coefficient -1 at q^157; next part <= 144: -
+     prefix {1, 15}: coefficient -1 at q^40; next part <= 27: [27]
+     prefix {1, 15, 27}: coefficient -1 at q^70; next part <= 57: [29, 41, 43, 55, 57]
+     prefix {1, 15, 27, 29}: coefficient -1 at q^70; next part <= 57: -
+     prefix {1, 15, 27, 41}: coefficient -1 at q^226; next part <= 213: -
+     prefix {1, 15, 27, 43}: coefficient -1 at q^70; next part <= 57: -
+     prefix {1, 15, 27, 55}: coefficient -1 at q^71; next part <= 58: -
+     prefix {1, 15, 27, 57}: coefficient -1 at q^151; next part <= 138: -
+     prefix {1, 27}: coefficient -1 at q^43; next part <= 30: [29]
+     prefix {1, 27, 29}: coefficient -1 at q^70; next part <= 57: [41, 43, 55, 57]
+     prefix {1, 27, 29, 41}: coefficient -1 at q^70; next part <= 57: -
+     prefix {1, 27, 29, 43}: coefficient -1 at q^70; next part <= 57: -
+     prefix {1, 27, 29, 55}: coefficient -1 at q^98; next part <= 85: -
+     prefix {1, 27, 29, 57}: coefficient -1 at q^97; next part <= 84: -
+  ok    no set of at most four admissible parts gives nonnegative coefficients up to q^226 (26 prefixes examined)
+  ok    the five parts [1, 13, 15, 27, 29] give nonnegative coefficients up to q^20000
+3. Theorem 1.12 with k = 1: sets of at most three admissible parts
+  ok    J_{5,1,1}: pool [1, 4, 6, 9, 11, 14, 16, 19, 21] (parts <= 21); all 130 subsets of size <= 3 have a negative coefficient up to q^25
+  ok    the four parts [1, 4, 9, 11] give nonnegative coefficients up to q^20000
+  ok    J_{5,2,1}: pool [2, 3, 7, 8, 12, 13, 17, 18, 22] (parts <= 22); all 130 subsets of size <= 3 have a negative coefficient up to q^25
+  ok    the four parts [2, 3, 7, 13] give nonnegative coefficients up to q^20000
+4. Global minimality of the sets B_{R,S} of Table 4
+  ok    for all 138 pairs, B_(R,S) is the first set in the order by sum and then lexicographically
+all checks passed

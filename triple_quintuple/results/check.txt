@@ -1,0 +1,2 @@
+422 of 422 certificates verified (10896 Bernstein polynomials), 32 s
+collection: 422 certificates as in manifest.csv and manifest_rr.csv (Table 4); common parts and additional parts admissible
