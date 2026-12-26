@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Check of Theorem 1.4 and Proposition 2.3 on initial coefficients, in exact integer arithmetic.
+Check of Theorems 1.4 and 2.3 on initial coefficients, in exact integer arithmetic.
 
 The series A_k(q) are computed from their definition (1.1).  The script then compares, up to q^NMAX,
   * A_k with P * Theta_k                                                  (Theorem 1.2),
   * P * sum_i (-1)^i q^{T_{h+i}} with sum_t binom(h+2t,t) A_{h+2t}        (Theorem 2.2),
-  * P * U_{k,r} with binom(k+r,k) sum_{m>=r} (r/m) binom(k+2m,m-r) A_{k+2m}   (Proposition 2.3),
+  * P * U_{k,r} with binom(k+r,k) sum_{m>=r} (r/m) binom(k+2m,m-r) A_{k+2m}   (Theorem 2.3),
 and checks the sign, the vanishing range and the first nonzero coefficient in Theorem 1.4.
 This is only a test; the proofs are in the paper.
 
@@ -82,5 +82,5 @@ for k in range(KMAX + 1):
         err, t = [s * (x - y) for x, y in zip(F, A[k])], T(k + N)
         assert not any(err[:t]) and all(x > 0 for x in err[t:])
         assert t > NMAX or err[t] == comb(k + N // 2, k)
-print(f"Proposition 2.3: ok for 0<=k<={KMAX}, 1<=r<={RMAX}")
+print(f"Theorem 2.3: ok for 0<=k<={KMAX}, 1<=r<={RMAX}")
 print(f"Theorem 1.4: ok for 0<=k<={KMAX}, 1<=N<={2*RMAX}")

@@ -151,6 +151,68 @@ def nonnegative(p):
     return all(c >= 0 for c in p.coeffs())
 
 
+# ------------------------------------- step (4): effective choice of s_X and r_{X,s}
+def _leading_positive(groups):
+    """groups: dict key -> {exponent: coefficient}; every nonzero group must have a positive top coefficient."""
+    return all(g[max(g)] > 0 for g in groups.values() if g)
+
+
+def shift_exists(betas):
+    """Some even s_X works in step (4)(i) iff, for every a, the coefficient of rho^a in beta_i(1+rho, s),
+    a polynomial in s, is zero or has a positive leading coefficient (as in Proposition 7.4)."""
+    for b in betas:
+        groups = {}
+        for (a, e, _), c in b.compose(R + 1, S, V).to_dict().items():
+            if c != 0:
+                groups.setdefault(int(a), {})[int(e)] = c
+        if not _leading_positive(groups):
+            return False
+    return True
+
+
+def threshold_exists(betas, s):
+    """Some r_{X,s} works in step (4)(ii) iff every nonzero beta_i(r, s) has a positive leading coefficient in r."""
+    for b in betas:
+        g = {int(a): c for (a, e, _), c in b.compose(R, ctx.constant(s), V).to_dict().items() if c != 0}
+        if g and g[max(g)] <= 0:
+            return False
+    return True
+
+
+def _least(ok, start, step, cap):
+    """Least value start + step*i with ok(value) True, for a monotone predicate; doubling, then bisection."""
+    if not ok(start):
+        lo, i = 0, 1
+        while not ok(start + step * i):
+            lo, i = i, 2 * i
+            if start + step * i > cap:
+                return None
+        hi = i
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            lo, hi = (lo, mid) if ok(start + step * mid) else (mid, hi)
+        return start + step * hi
+    return start
+
+
+def least_shift(betas, cap=10 ** 6):
+    """The least even s_X >= 2 such that all beta_i(1+rho, s_X+tau) have nonnegative coefficients."""
+    if not shift_exists(betas):
+        return None, None
+    ok = lambda s: all(nonnegative(b.compose(R + 1, S + s, V)) for b in betas)
+    s0 = _least(ok, 2, 2, cap)
+    return (s0, [b.compose(R + 1, S + s0, V) for b in betas]) if s0 is not None else (None, None)
+
+
+def least_threshold(betas, s, cap=10 ** 6):
+    """The least r >= 1 such that all beta_i(r+rho, s) have nonnegative coefficients."""
+    if not threshold_exists(betas, s):
+        return None, None
+    ok = lambda r: all(nonnegative(b.compose(R + r, ctx.constant(s), V)) for b in betas)
+    r1 = _least(ok, 1, 1, cap)
+    return (r1, [b.compose(R + r1, ctx.constant(s), V) for b in betas]) if r1 is not None else (None, None)
+
+
 # ------------------------------------------ Proposition 3.4: the four cases
 class Certificate:
     def __init__(self, k, B, odd=False):
@@ -208,8 +270,12 @@ class Certificate:
                 a[i] += a[i - b]
         return a
 
-    def run(self, smax=12, rmax=200):
+    def run(self):
         """Step (4) of Algorithm 3.5, with the shifts s_X and thresholds r_{X,s} chosen as small as possible.
+
+        Whether a shift or threshold exists at all is decided first, by the leading coefficients (as in
+        Proposition 7.4); the least one is then found by doubling and bisection, since the conditions are
+        monotone.
 
         For each case X: the least even s_X >= 2 such that all coefficients of beta_i(1+rho, s_X+tau) are
         nonnegative (step (4)(i)); for each even s with s_min <= s < s_X the least r_{X,s} >= 1 such that all
@@ -221,26 +287,19 @@ class Certificate:
         for name, (p, L) in self.cases().items():
             betas = bernstein(p, L, self.d)
             smin = 0 if name in ("II", "IV") or (name == "III" and 1 not in self.B) else 2
-            s0, rows = None, None
-            for s in range(2, smax + 1, 2):
-                rows = [b.compose(R + 1, S + s, V) for b in betas]
-                if all(nonnegative(x) for x in rows):
-                    s0 = s
-                    break
+            s0, rows = least_shift(betas)
             if s0 is None:
                 res["good"] = False
                 res["cases"][name] = None
                 continue
             fixed, direct = {}, []
             for s in range(smin, s0, 2):
-                for r1 in range(1, rmax):
-                    frows = [b.compose(R + r1, ctx.constant(s), V) for b in betas]
-                    if all(nonnegative(x) for x in frows):
-                        fixed[s] = (r1, frows)
-                        direct += [(r, s) for r in range(1, r1)]
-                        break
-                else:
+                r1, frows = least_threshold(betas, s)
+                if r1 is None:
                     res["good"] = False
+                    continue
+                fixed[s] = (r1, frows)
+                direct += [(r, s) for r in range(1, r1)]
             for r, s in direct:                                   # step (4)(iii)
                 lo, hi = self.interval(name, r, s)
                 c = self.coefficients(r, hi - 1)[lo:hi]

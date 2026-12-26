@@ -1,4 +1,4 @@
 Theorem 1.2 and Theorem 2.4: ok for 0<=k<=27, n<=400
 Theorem 2.2: ok for 0<=h<=27
-Proposition 2.3: ok for 0<=k<=11, 1<=r<=7
+Theorem 2.3: ok for 0<=k<=11, 1<=r<=7
 Theorem 1.4: ok for 0<=k<=11, 1<=N<=14
