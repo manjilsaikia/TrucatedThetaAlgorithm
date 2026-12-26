@@ -1,0 +1,2 @@
+statements: 17018 series tested (k <= 40, n <= 40000), failures: 0, 11 s
+Conjecture 1.10 from the definitions (R <= 16, k <= 4, N <= 1000), failures: 0
